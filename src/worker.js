@@ -71,6 +71,7 @@ export class TalabyaDB {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env || {}; this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS n (p TEXT NOT NULL, i INTEGER NOT NULL, v TEXT NOT NULL, PRIMARY KEY (p, i))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
     try { if (typeof WebSocketRequestResponsePair !== 'undefined') ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); } catch (e) {}
   }
 
@@ -234,9 +235,14 @@ export class TalabyaDB {
         case 'imp': {
           const tok = this.env.IMPORT_TOKEN;
           if (!tok || m.tok !== tok) return reply({ e: 'IMPORT_TOKEN هەڵەیە' });
+          if (this.sql.exec("SELECT v FROM meta WHERE k = 'locked'").toArray().length) return reply({ e: 'گواستنەوە پێشتر تەواو بووە — کۆپیکردنی نوێ داخراوە' });
           if (m.reset) this.sql.exec('DELETE FROM n');
           if (m.items) for (const [p, v] of m.items) this.setAt(p, norm(v));
           return reply({ ok: 1 });
+        }
+        case 'lock': {   // after the final move nobody can overwrite the data with a new copy
+          if (!this.env.IMPORT_TOKEN || m.tok !== this.env.IMPORT_TOKEN) return reply({ e: 'IMPORT_TOKEN هەڵەیە' });
+          this.sql.exec("INSERT OR REPLACE INTO meta (k, v) VALUES ('locked', ?)", String(Date.now())); return reply({ ok: 1 });
         }
         default: return reply({ e: 'unknown op' });
       }
