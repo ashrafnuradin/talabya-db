@@ -1,0 +1,16 @@
+name = "talabya-db"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[vars]
+APP_KEY = "tk_WkFQ_ZKsyw8vWPmQfuRdgy5j"
+IMPORT_TOKEN = "imp_cFSj2QN3-3u2FhRwSdcp3pMs"
+
+[[durable_objects.bindings]]
+name = "DB"
+class_name = "TalabyaDB"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TalabyaDB"]
