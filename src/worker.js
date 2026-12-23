@@ -130,7 +130,8 @@ export class TalabyaDB {
       let keys = this.sql.exec(`SELECT DISTINCT p FROM n WHERE ${cond.join(' AND ')} ORDER BY p ${q.ll ? 'DESC' : 'ASC'}${q.ll || q.lf ? ' LIMIT ' + (q.ll || q.lf) : ''}`, ...b).toArray().map(r => r.p);
       if (q.ll) keys.reverse();
       if (!keys.length) return [];
-      const m = this.rows(`p IN (${keys.map(() => '?').join(',')})`, ...keys);
+      // the keys are one unbroken stretch, so read them with two bounds (no long lists of SQL variables)
+      const m = this.rows('p >= ? AND p <= ?', keys[0], keys[keys.length - 1]);
       return runQuery(Object.fromEntries(keys.filter(p => m.has(p)).map(p => [p.slice(lo.length), m.get(p)])), q);
     }
     return runQuery(this.get(path), q);
